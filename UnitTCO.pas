@@ -15562,6 +15562,12 @@ begin
   Yclic:=Y div hauteurCell[indexTCO] +1;
   XclicCell[indexTCO]:=Xclic;
   YClicCell[indexTCO]:=Yclic;
+
+  // pour undo
+  xMiniSel:=xClic;yMiniSel:=yClic;
+  xMaxiSel:=xClic;yMaxiSel:=yClic;
+  copier(indexTCO);   // met la sélection dans le tampon undo
+
   //Affiche('XXX='+intToSTR(x),clyellow);
   //if not(verif_cellule(indexTCO,Xclic,Yclic,icone)) then exit;
   // interdit de déposer sur un canton

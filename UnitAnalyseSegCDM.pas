@@ -352,11 +352,12 @@ begin
   s:=AnsiLowerCase(lignes[nligne+1]);
   if pos('on device port',s)<>0 then
   begin
-    if nDet_cdm<>0 then
+    if segment[nseg-1].periph[nperiph-1].typ='detector' then
     begin
-      Affiche('Detecteur '+intToSTR(Det_CDM[nDet_cdm])+' sur appareil de voie ',clorange);
-      AfficheDebug('Detecteur '+intToSTR(Det_CDM[nDet_cdm])+' sur appareil de voie ',clorange);
+      Affiche('Détecteur '+intToSTR(Det_CDM[nDet_cdm])+' sur appareil de voie ',clorange);
+      AfficheDebug('Détecteur '+intToSTR(Det_CDM[nDet_cdm])+' sur appareil de voie ',clorange);
     end;
+    
     s2:=isole_valeur(s,'on device port #',true);
     inc(nLigne);
     val(s2,i,erreur);

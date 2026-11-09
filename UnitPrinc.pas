@@ -497,21 +497,23 @@ itMaxi=70;            // itérations maxi pour les recherches
 MaxAcc=1024;          // adresse maxi d'accessoire XpressNet (testé à la LH100)
 NbMaxDet=2048;        // indice maximal de détecteurs d'un réseau
 NbDetArret=500;       // Nombre de détecteurs arret de train
-Max_Trains=200;       // nombre maximal de train de CDM ou déclarés ou en circulation
+Max_Trains=300;       // nombre maximal de train de CDM ou déclarés ou en circulation
 MaxZones=250;         // nombre de zones de détecteurs activés par les trains
 MaxMemoires=100;      // Nombre maxi de mémoires
 MaxTrainZone=40;      // nombre maximal de trains pour le tableau d'historique des zones
 Mtd=128;              // nombre maxi de détecteurs précédents stockés
 Max_event_det=4000;   // nombre maximal d'évenements détecteurs
 Max_action=100;       // nombre maximal d'actions
+Max_PN=30;            // nombre laximal de PN
 MaxCantons=100;       // nombre maximal de cantons
 Long_tampon_interface=5000; // taille tampon interface
 Max_actionneurs=2048; // nombre maxi d'actionneurs cdm
 Maxelements=100;      // nombre maxi d'éléments de voies scannés/réservés
 MaxBranches=200;      // nombre maxi de branches
 MaxElBranches=200;    // nombre maxi d'éléments par branche
+Max_fonctions=100;
 NbreMaxiAiguillages=MaxAcc; // nombre maxi d'aiguillages
-NbreMaxiSignaux=250;  // nombre maxi de signaux
+NbreMaxiSignaux=400;  // nombre maxi de signaux
 NbreMaxiDecPers=10;   // nombre maxi de décodeurs personnalisés
 NbMaxi_Periph=10;     // nombre maxi de périphériques COM/USB/Socket
 LargImg=50;HtImg=91;  // Dimensions image des signaux (le plus grand, le 9 feux)
@@ -992,17 +994,13 @@ Ttache = record
 
 TchaineBIN=array[0..Long_tampon_interface] of byte;
 
-{$IF CompilerVersion >= 28.0}   // si delphi>=11
-BinaryString = UnicodeString;
-{$ELSE}
-BinaryString = String;
-{$IFEND}
 
 var
   maxaiguillage,detecteur_chgt,Temps,Tempo_init,Suivant,ntrains,MaxPortCom,rAig,idTrainF3,
   N_Cv,index_simule,NDetecteurs,N_Trains,N_routes,espY,Tps_affiche_retour_dcc,
   NbreImagePligne,NbreBranches,Index2_aig,branche_det,ntrains_cdm,compteur,
   I_simule,maxTablo_act,NbreVoies,El_suivant,N_modules_dcc,NbDet1,ncrois,NbreCompteursPLigne,
+  nTrainsX,nTrainsY,
   tempsCli,NbreSignaux,pasreponse,AdrDevie,fenetre,Tempo_Aig,Tempo_Signal,etat_init_interface,
   NombreImages,signalCpx,branche_trouve,Indexbranche_trouve,Actuel,Signal_suivant,
   Nbre_recu_cdm,Adj1,Adj2,NbrePN,ServeurInterfaceCDM,index_couleur,
@@ -1160,7 +1158,7 @@ var
   Ancien_actionneur : array[0..MaxAcc] of integer;
 
   KeyInputs: array of TInput;
-  Tablo_PN : array[0..Max_action] of TPn;
+  Tablo_PN : array[0..Max_PN] of TPn;
 
   Tablo_Simule : array[0..Max_Simule] of
   record
@@ -1184,8 +1182,8 @@ var
     famille : integer; // 1=système 2=CDM 3=SC  ne sert qu'à filtrer l'affichage par la combobox
   end;
 
-  Fonction : array[0..100,0..100] of Tfonction;    // indice de la fonction,éléments de la fonction
-  NomFonction : array[0..100] of string;           // nom de la fonction
+  Fonction : array[0..Max_fonctions,0..Max_fonctions] of Tfonction;    // indice de la fonction,éléments de la fonction
+  NomFonction : array[0..Max_fonctions] of string;           // nom de la fonction
 
   blocUSB : array[1..10] of record // 10 éléments pour 10 blocs USB
               AffTrain : string;
@@ -1373,7 +1371,7 @@ function chaine_signal(adresse : word) : string;
 function signal_suivant_det(det1,det2 : integer) : integer;
 procedure envoi_signauxCplx;
 function Adresse_signal_det_train(detect,IndexTrain : integer) : integer;
-
+procedure Affiche_TrainsT;
 procedure composant(c : tComponent;fond,texte : tColor);
 procedure maj_couleurs;
 {$IF CompilerVersion < 28.0}
@@ -1759,10 +1757,10 @@ end;
 procedure positionne_principal;
 begin
   // positionnement de la fenêtre principale
-  //Affiche('positionne_principal',clyellow);
+
   with formprinc do
   begin
-    position:=poDefault;
+    //Affiche('positionne_principal',clyellow);
 
     if AffMemoFenetre=1 then
     begin
@@ -1835,8 +1833,9 @@ begin
       with ScrollBoxTrains do
       begin
         Left:=0;top:=0;
-        width:=TabSheetTrains.Width;
+        width:=TabSheetTrains.Width+50;  // 50 pour pouvoir afficher les 2 colonnes de trains. le 50 vient de la diff entre SB avant et après clic splitter
         Height:=TabSheetTrains.Height;
+        //Affiche('SBtrains='+intToSTR(width),clyellow);
       end;
       With ScrollBoxC do
       begin
@@ -1854,8 +1853,6 @@ begin
       positionne_elements(PosSplitter);
     end;
 
-    //affichage de la fenêtre principale
-//    show;
   end;
 end;
 
@@ -2128,7 +2125,7 @@ begin
   procetape(s);
 
   // en D13, obligé de positionner la fenêtre principale après avoir fixé le style
-  positionne_principal;
+ // positionne_principal;
 
   calcul_pos_horloge_compt;
   if AffHorl then Affiche_horloge;
@@ -2228,6 +2225,10 @@ begin
   envoi_signauxCplx;
 
   change_clic_train(1);     // sélectionne le train 1
+
+  //i:=formprinc.SplitterV.Left;
+  //positionne_elements(i);
+  positionne_principal;
 
   s:='Fin du préliminaire';
   procetape(s);
@@ -2907,7 +2908,7 @@ begin
      (vitesse<>256000) then
      // 230400) interdits en MSCOMM
   begin
-    Affiche('Vitesse périphérique COM'+intToSTR(port)+' ('+intToSTR(vitesse)+') incorrecte',clred);
+    Affiche('Vitesse périphérique COM'+intToSTR(NumPort)+' ('+intToSTR(vitesse)+') incorrecte',clred);
     if (vitesse=230400) then Affiche('La vitesse 230400 est interdite sur cette version',clred);
     tablo_periph[index].PortOuvert:=false;
     result:=false;
@@ -5381,7 +5382,7 @@ begin
   formCompteur[1].Show;
 end;
 
-// créée les composants trains dynamiquement dans la partie droite pour un nouveau compteur par train
+// créée les composants compteurs dynamiquement dans la partie droite pour un nouveau compteur par train
 // dans la groupBox (GB)
 // rang commence à 1 (c'est l'index du train)
 procedure cree_GB_compteur(rang : integer);
@@ -5524,15 +5525,18 @@ end;
 
 // renseigne les composants image train, label et vitesse
 procedure renseigne_comp_trains(i : integer);
+//var x,y : integer;
 begin
+  //x:=((i-1) mod 2)*(LargImgTrain+100+10);
+  //y:=((i-1) div 2)*HautImgTrain;
   with image_train[i] do
   begin
     Autosize:=true;
     align:=alNone;
     Parent:=Formprinc.ScrollBoxTrains;
     Name:='ImageTrain'+IntToSTR(i);   // nom de l'image
-    Top:=50*(i-1);   // détermine les points d'origine
-    Left:=0;
+  //  Top:=y; //50*(i-1);   // détermine les points d'origine
+  //  Left:=x;
     picture.Bitmap.Width:=LargImgTrain;
     picture.Bitmap.Height:=HautImgTrain;
   end;
@@ -5544,8 +5548,8 @@ begin
     font.color:=clBlack;
     font.Style:=[fsbold];
     width:=100;height:=20;
-    Top:=Image_train[i].Top+(HautImgTrain div 3);
-    Left:=LargImgTrain+10;
+    //Top:=y+(HautImgTrain div 3);
+    //Left:=x+LargImgTrain+10;
     BringToFront;
   end;
   with LabelVitesse[i] do
@@ -5555,8 +5559,8 @@ begin
     Parent:=Formprinc.ScrollBoxTrains;
     font.color:=clBlack;
     width:=100;height:=20;
-    Top:=Image_train[i].Top+(HautImgTrain div 3)+12;
-    Left:=LargImgTrain+10;
+    //Top:=y+(HautImgTrain div 3)+12;
+    //Left:=x+LargImgTrain+10;
     BringToFront;
   end;
   with LabelBlocUSB[i] do
@@ -5566,10 +5570,11 @@ begin
     Parent:=Formprinc.ScrollBoxTrains;
     font.color:=clBlack;
     width:=100;height:=20;
-    Top:=Image_train[i].Top+(HautImgTrain div 3)+24;
-    Left:=LargImgTrain+10;
+    //Top:=Image_train[i].Top+(HautImgTrain div 3)+24;
+    //Left:=x+LargImgTrain+10;
     BringToFront;
   end;
+  
 end;
 
 // créée une image dans l'onglet trains , 2 label dynamiquement dans la partie droite pour un nouveau train déclaré dans le fichier de config
@@ -5675,14 +5680,12 @@ begin
         // allume les feux du signal
         dessine_signal_mx(Canvas,0,0,RedAffSig,RedAffSig,Signaux[i].adresse,1);     // redAffSig affecté à redX et redY
 
-        //repaint;
       end;
 
       with Signaux[i].lbl do
       begin
         Top:=h+((h+EspY+20)*((i-1) div NbreImagePLigne));
         Left:=10+ (l+5)*((i-1) mod (NbreImagePLigne));
-        //repaint;
       end;
 
       if Signaux[i].FeuBlanc then
@@ -5690,7 +5693,6 @@ begin
       begin
         Top:=h+15+((h+EspY+20)*((i-1) div NbreImagePLigne));
         Left:=10+ (l+5)*((i-1) mod (NbreImagePLigne));
-        //repaint;
       end;
     end;
     //else
@@ -5705,6 +5707,8 @@ var i : integer;
 begin
   if largComptC=0 then largComptC:=150;
   i:=(Formprinc.ScrollBoxC.Width-formprinc.trackBarZC.width+10) div (LargComptC) ;
+  //Affiche('sb='+intToSTR(Formprinc.ScrollBoxTrains.Width),clYellow);
+
   if (i<=0) then exit;
   NbreCompteursPLigne:=i;
   for i:=1 to ntrains do
@@ -5722,6 +5726,50 @@ begin
   end;
 end;
 
+// affiche les trains dans la fenêtre de droite
+procedure Affiche_TrainsT;
+var i : integer;
+const largtot=LargImgTrain+100;
+begin
+  //if largComptC=0 then largComptC:=150;
+  nTrainsX:=Formprinc.ScrollBoxTrains.Width div LargTot;
+  if (nTrainsX<=0) then
+  begin
+    nTrainsY:=0;
+    exit;
+  end;
+  nTrainsY:=((ntrains-1) div nTrainsX)+1;      // nombre de trains en X, et en Y affichés dans la fenêtre de droite
+
+  //Affiche('Nbre de trains par ligne='+intToSTR(i)+' sb='+intToSTR(Formprinc.ScrollBoxTrains.Width)+' largtot='+intToSTR(LargTot)+' nx='+IntToSTR(nTrainsX)+' ny='+intToSTR(nTrainsY),clYellow);
+  for i:=1 to ntrains do
+  begin
+    if Image_Train[i]<>nil then
+    begin
+      with Image_Train[i] do
+      begin
+        Top:=(height+5)*((i-1) div nTrainsX);   // détermine le point d'origine
+        Left:=(Largtot+5)*((i-1) mod (nTrainsX));
+
+      end;
+      with LabelTrain[i] do
+      begin
+        Top:=(HautImgTrain+5)*((i-1) div nTrainsX);   // détermine les points d'origine
+        Left:=(Largtot+5)*((i-1) mod (nTrainsX))+LargImgTrain;
+      end;
+      with LabelVitesse[i] do
+      begin
+        Top:=(HautImgTrain+5)*((i-1) div nTrainsX)+12;   // détermine les points d'origine
+        Left:=(Largtot+5)*((i-1) mod (nTrainsX))+LargImgTrain;
+        repaint;
+      end;
+      with LabelBlocUSB[i] do
+      begin
+        Top:=(HautImgTrain+5)*((i-1) div nTrainsX)+24;   // détermine les points d'origine
+        Left:=(Largtot+5)*((i-1) mod (nTrainsX))+LargImgTrain;
+      end;
+    end;
+  end;
+end;
 
 // ajoute en bout de chaine le checksum d'une trame pour XpressNet
 Function Checksum(s : string) : string;
@@ -20097,7 +20145,9 @@ begin
     result:=false;
     exit;
   end;
+
   com.address:=ip;
+
   delete(s,1,i);
   val(s,i,erreur);
   if (i<1) or (i>65535) then
@@ -20106,6 +20156,7 @@ begin
     result:=false;
     exit;
   end;
+
   com.port:=i;
   com.open;
   result:=true;
@@ -20363,9 +20414,9 @@ begin
   begin
     repeat
       s:=lowercase(sr.Name);
-      //Affiche(s,clwhite);
-      if (s<>'.') and (s<>'..') then
+      if (pos('.dll',s)<>0) and (pos('dummy',s)=0) then
       begin
+        // Affiche(s,clwhite);
         inc(i);
         Interfaces_CDM[i]:=s;
       end;
@@ -20873,7 +20924,7 @@ end;
 // i : position X du splitter
 procedure positionne_elements(i : integer);
 begin
-  //Affiche('positionne el',clred);
+  //Affiche('positionne_elements '+intToSTR(i),clred);
   with formprinc do
   begin
     LabelClock.Left:=width-120;
@@ -20890,6 +20941,7 @@ begin
     //Affiche('tabsheet Sig3='+intToSTR(ScrollBoxSig.Width)+' /C3='+intToSTR(ScrollBoxC.Width),clred)   ;
     Affiche_signaux;
     Affiche_compteursT;
+    Affiche_TrainsT;
 
   end;
 end;
@@ -21490,6 +21542,8 @@ var n,t,i,j,index,OrgMilieu,erreur : integer;
     Sr : TSearchRec;
     tmP,tmA : tMenuItem;
 begin
+  position:=poDefault;     // efface la fenêtre
+
   menu_deselec;
   Etape:=0;
   Ancien_Nom_Style:='';
@@ -21908,7 +21962,8 @@ begin
   //Affiche(s,clLime);
 
   // rechercher si le fichier d'aide PDF est présent
-  if FindFirst('*.*', faAnyFile, SR) = 0 then
+  trouve:=false;
+  if FindFirst('*.*',faAnyFile,SR) = 0 then
   begin
     repeat
       s:=sr.Name;
@@ -21920,6 +21975,7 @@ begin
     until (FindNext(sr)<>0) or (trouve);
     FindClose(sr);
   end;
+
   if trouve then
   begin
     // ajouter entrée dans le menu principal
@@ -21951,7 +22007,7 @@ begin
   With ScrollBoxSig do
   begin
     HorzScrollBar.Tracking:=true;
-    HorzScrollBar.Smooth:=false;   // ne pas mettre true sinon figeage dans W11 si onclique sur la trackbar!!
+    HorzScrollBar.Smooth:=false;   // ne pas mettre true sinon figeage dans W11 si on clique sur la trackbar!!
     VertScrollBar.Tracking:=true;
     VertScrollBar.Smooth:=false;
   end;
@@ -22006,6 +22062,7 @@ begin
   lire_styles;
   {$IFEND}
 
+  // couleurs des compteurs de vitesse par défaut
   with ParamCompteur[1] do
   begin
     coulAig:=clred;
@@ -22255,6 +22312,12 @@ begin
   ConfCellTCO:=false;
   if debug=1 then Affiche('Fini',clLime);
 
+
+
+ // positionne_elements(SplitterV.Left);
+//  Affiche_TrainsT;
+//  Affiche_compteursT;
+
   {for i:=0 to Screen.FormCount-1 do
     begin
       Affiche(Screen.Forms[i].Name,clYellow);
@@ -22264,7 +22327,7 @@ begin
         Affiche(compo.name,clWhite);
       end;
     end;
-  }  
+  }
 
 end;
 
@@ -25085,15 +25148,17 @@ begin
   for i:=1 to nbreTCO do
     t:=t+t1*NbreCellX[i]*NbreCellY[i];
   Affiche('Taille des '+intToSTR(NbreTCO)+' TCOs : '+intToSTR(t)+' octets',clOrange);
-  Affiche('Taille des aiguillages : '+intToSTR(SizeOf(aiguillage) )+' octets',clorange);
+  Affiche('Taille des aiguillages : '+intToSTR(SizeOf(aiguillage) )+' octets ('+intToSTR(MaxAiguillage)+'/'+intToSTR(NbreMaxiAiguillages)+')',clorange);
   Affiche('Taille de la structure aiguillage : '+intToSTR(SizeOf(Taiguillage) )+' octets',clorange);
-  Affiche('Taille des signaux : '+intToSTR(SizeOf(Signaux) )+' octets',clorange);
+  Affiche('Taille des signaux : '+intToSTR(SizeOf(Signaux) )+' octets ('+intToSTR(NbreSignaux)+'/'+intToSTR(NbreMaxiSignaux)+')',clorange);
   Affiche('Taille de la structure signal : '+intToSTR(SizeOf(Tsignal) )+' octets',clorange);
   Affiche('Taille des branches : '+intToSTR(SizeOf(brancheN) )+' octets',clorange);
-  Affiche('Taille des trains  : '+intToSTR(sizeOf(Trains) div 1024)+' Ko',clOrange);
+  Affiche('Taille des trains  : '+intToSTR(sizeOf(Trains) div 1024)+' Ko ('+intToSTR(nTrains)+'/'+intToSTR(Max_Trains)+')',clOrange);
   Affiche('Taille de la structure train  : '+intToSTR(sizeOf(Ttrain) div 1024)+' Ko',clOrange);
-  Affiche('Taille des actions : '+intToSTR(SizeOf(Tablo_Action))+' octets',clorange);
-  Affiche('Taille des PN: '+intToSTR(SizeOf(Tablo_PN) )+' octets',clorange);
+  Affiche('Taille des actions : '+intToSTR(SizeOf(Tablo_Action))+' octets ('+intToSTR(maxtablo_act)+'/'+intToSTR(Max_action)+')',clorange);
+  Affiche('Taille des détecteurs : '+intToSTR(SizeOf(detecteur))+' octets ('+intToSTR(NDetecteurs)+'/'+intToSTR(NbMaxDet)+')',clorange);
+  Affiche('Taille des PN: '+intToSTR(SizeOf(Tablo_PN) )+' octets ('+intToSTR(nbrePN)+'/'+intToSTR(Max_PN)+')',clorange);
+  Affiche('Taille des fonctions: '+intToSTR(SizeOf(fonction) )+' octets ('+intToSTR(NbreFL)+'/'+intToSTR(Max_fonctions)+')',clorange);
   Affiche('Taille du tableau d''évènements détecteurs '+intToSTR(SizeOf(event_det) )+' octets',clorange);
   Affiche(' ',clyellow);
 
@@ -25677,7 +25742,8 @@ procedure TFormPrinc.SplitterVMoved(Sender: TObject);
 var i : integer;
 begin
   i:=SplitterV.Left;
-  //Affiche(IntToSTR(i),clred);
+
+  //Affiche('splitter='+IntToSTR(i)+' SBtrains='+intToSTR(ScrollBoxTrains.Width),clred);
   if i<200 then SplitterV.Left:=201;
   positionne_elements(SplitterV.Left);
 end;
@@ -28522,60 +28588,69 @@ end;
 
 procedure TFormPrinc.FormKeyDown(Sender: TObject; var Key: Word;
   Shift: TShiftState);
-var i,d : integer;
+var x,y,i,d : integer;
 begin
   if (PageControl.ActivePage<>TabSheettrains) or (TempoCombo>0) or (ComboTrains.Focused) or clicComboTrain then exit;
   //Affiche('FormKeyDown '+intToSTR(key),clyellow);
-  // if PageControl.Focused then Affiche('Oui',clred) else Affiche('Non',clLime);
+  //if PageControl.Focused then Affiche('Oui',clred) else Affiche('Non',clLime);
+
+  x:=((IdTrainClic-1) mod nTrainsX)+1;
+  y:=((IdTrainClic-1) div nTrainsX)+1;
+  //affiche(IntToSTR(nTrainsX)+'x'+intToSTR(ntrainsY)+' Id='+intToSTR(idTrainClic)+' '+intToSTR(x)+' '+intToSTR(y),clyellow);
+
   if (key=vk_down) then
   begin
-
     key:=0;
-    if (IdTrainClic<NTrains) then
+
+    d:=IdTrainClic+ntrainsX;
+    if (y<nTrainsY) and (d<=ntrains)  then
     begin
       Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,clWhite);
-      inc(IdTrainClic);
 
+      idTrainClic:=d;
       change_clic_train(idTrainClic);
       exit;
     end;
-    exit;
-    EditAdrTrain.Text:=intToSTR(trains[IdTrainClic].adresse);
-    Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,$e0e0e0);
-    Combotrains.ItemIndex:=IdTrainclic-1;
-    //affiche_train_compteur;
-    affiche_train_compteur(1);
-    aiguille_compteur(1,idTrainClic,formCompteur[1]);
-
-    i:=scrollBoxTrains.VertScrollBar.Position;
-    d:=(IdTrainClic)*Image_Train[IdTrainClic].height;
-    if d>i+ScrollBoxTrains.Height then scrollBoxTrains.VertScrollBar.Position:=(idTrainClic-(ScrollBoxTrains.Height div Image_Train[IdTrainClic].height))*Image_Train[IdTrainClic].height;
-
-    key:=0;
   end;
+
   if (key=vk_up) then
   begin
     key:=0;
-    if (IdTrainClic>1) then
+    d:=IdTrainClic-ntrainsX;
+    if (y>1) then
     begin
-      Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,clWhite);
-      dec(IdTrainClic);
+      Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,clWhite);   // effacecement
+      idTrainClic:=d;
+      change_clic_train(idTrainClic);
+    end;
+  end;
+
+  if (key=vk_left) then
+  begin
+    key:=0;
+    d:=IdTrainClic-1;
+    if (x>1) then
+    begin
+      Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,clWhite);   // effacecement
+      idTrainClic:=d;
       change_clic_train(idTrainClic);
       exit;
     end;
-    exit;
-    EditAdrTrain.Text:=intToSTR(trains[IdTrainClic].adresse);
-    Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,$e0e0e0);
-    Combotrains.ItemIndex:=IdTrainclic-1;
-    //affiche_train_compteur;
-    affiche_train_compteur(1);
-    aiguille_compteur(1,idTrainClic,formCompteur[1]);
-
-    i:=scrollBoxTrains.VertScrollBar.Position;
-    d:=(IdTrainClic)*Image_Train[IdTrainClic].height;
-    if d<=i then scrollBoxTrains.VertScrollBar.Position:=(idTrainClic-(ScrollBoxTrains.Height div Image_Train[IdTrainClic].height))*Image_Train[IdTrainClic].height;
-
   end;
+
+  if (key=vk_right) then
+  begin
+    key:=0;
+    d:=IdTrainClic+1;
+    if (x<nTrainsX) and (IdTrainClic<ntrains) then
+    begin
+      Maj_icone_train(Image_Train[IdTrainClic],IdTrainClic,clWhite);   // effacecement
+      idTrainClic:=d;
+      change_clic_train(idTrainClic);
+      exit;
+    end;
+  end;
+
 end;
 
 procedure TFormPrinc.Affiche_compteurClick(Sender: TObject);
@@ -28605,6 +28680,7 @@ begin
   for i:=1 to ntrains do
     init_compteur(i,compteurT[i].gb);
   Affiche_compteursT;
+  Affiche_TrainsT;
 end;
 
 procedure TFormPrinc.Propritsdescompteurs1Click(Sender: TObject);
@@ -28703,5 +28779,7 @@ begin
     show;
   end;
 end;
+
+
 
 end.

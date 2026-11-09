@@ -842,6 +842,9 @@ type
     procedure EditNomTrainKeyPress(Sender: TObject; var Key: Char);
     procedure EditNomPeriphKeyPress(Sender: TObject; var Key: Char);
     procedure CheckBoxAffMemoClick(Sender: TObject);
+    procedure EditPortCDMKeyPress(Sender: TObject; var Key: Char);
+    procedure ComboBoxDecodeurPersoKeyPress(Sender: TObject;
+      var Key: Char);
 
   private
     { Déclarations privées }
@@ -2256,6 +2259,7 @@ var s: string;
     nc,i : integer;
 begin
   with trains[index] do
+
   begin
     s:=nom_train+','+inttostr(adresse)+','+
     intToSTR(vitmax)+','+intToSTR(vitnominale)+','+
@@ -2622,6 +2626,10 @@ begin
   // trains
   writeln(fichierN,'/------------');
   writeln(fichierN,section_trains_ch);
+  writeln(fichierN,'/ nom_train, adresse_decodeur, vitessemax_crans, vitesseNominale_crans, vitesseRalenti_crans, Nom_icone, Temps_Demarre_Signal, Pilotage_inverse, longueur_loco_cm,');
+  writeln(fichierN,'/ consigne_V1, consigne_V2, consigne_V3, coeff_V1, coeff_V2, coeff_V3, CV3, CV4');
+  writeln(fichierN,'/ [,Pdetecteur_arret, El_precedent, D detecteur, T temps_arret...]');
+  writeln(fichierN,'/ [liste de routes]');
   for i:=1 to ntrains do
   begin
     writeln(fichierN,encode_train(i));
@@ -2640,6 +2648,7 @@ begin
   // placement des trains dans les cantons
   writeln(fichierN,'/------------');
   writeln(fichierN,section_placement_ch);
+  writeln(fichierN,'/ nom_train, canton_affectation_tco, sens_de_marche_canton, consigne_vitesse_inversee');
   for i:=1 to ntrains do
     begin
       s:=trains[i].nom_train+',';
@@ -3295,6 +3304,7 @@ const LessThanValue=-1;
       if NbreSignaux>=NbreMaxiSignaux then
       begin
         Affiche('Nombre maximal de signaux atteint',clRed);
+        exit;
       end
       else
       begin
@@ -3344,6 +3354,11 @@ const LessThanValue=-1;
         if pos('PN',uppercase(s))<>0 then
         begin
           //if k>0 then Tablo_Action[maxTablo_act].TabloOp[k].numoperation:=ActionPN;
+          if NbrePN>=Max_PN then
+          begin
+            Affiche('Nombre maximal de PN atteints',clred);
+            exit;
+          end;
           inc(NbrePN);
           NbreVoies:=0;
           repeat
@@ -4102,7 +4117,7 @@ const LessThanValue=-1;
               Tablo_Action[maxtablo_act].tabloOp[k].adresse:=i;
               // v9.7
               // si >=9.70
-              if CompareValue(versR,9.70)>=0 then    
+              if CompareValue(versR,9.70)>=0 then
               begin
                 Val(s,i,erreur);Delete(s,1,erreur);
                 Tablo_Action[maxtablo_act].tabloOp[k].etat:=i;
@@ -4618,6 +4633,11 @@ const LessThanValue=-1;
     lire:=true;
     if s<>'0' then
     begin
+      if nTrains>=Max_Trains then
+      begin
+        Affiche('Nombre maximal de trains atteint',clred);
+        exit;
+      end;
       inc(nTrains);
 
       sa:=sOrigine;
@@ -6335,6 +6355,7 @@ const LessThanValue=-1;
       sa:=uppercase(section_act_ch);
       if pos(sa,s)<>0 then
       begin
+        Affiche('Les anciens actionneurs sont décomissionnés et doivent être remplacés par les actions',clred);
         trouve_section_act:=true;
         compile_anciens_actionneurs;
       end;
@@ -9138,7 +9159,7 @@ begin
             if Tablo_Action[i].TabloOp[op].periph=j+1 then
             begin
               inc(n);
-              s:=s+'Le périphérique '+intToSTR(j+1)+' est utilisé par l''actionneur '+intToSTR(Tablo_Action[i].adresse)+#13;
+              s:=s+'Utilisé par l''action '+IntToSTR(i)+' "'+Tablo_Action[i].NomAction+'"'#13;
             end;
         end;
       end;
@@ -9663,7 +9684,7 @@ begin
     LabeledEditSigCDM.Visible:=true;
     label43.Visible:=true;
     if (d<>20) and (d>2) then CheckBoxJauneCli.Visible:=true;
-    CheckBoxJauneCli.top:=304;
+    CheckBoxJauneCli.top:=CheckBoxFB.top+CheckBoxFB.height-1;
 
     EditDet1.Visible:=true;EditDet2.Visible:=true;EditDet3.Visible:=true;EditDet4.Visible:=true;
     EditSuiv1.Visible:=true;EditSuiv2.Visible:=true;EditSuiv3.Visible:=true;EditSuiv4.Visible:=true;
@@ -11256,9 +11277,11 @@ var s: string;
     i,j : integer;
 begin
   if affevt then affiche('Evt bouton nouveau PN',clyellow);
-  if maxtablo_act>=Max_action then
+  if nbrePN>=Max_PN then
   begin
-    Affiche('Nombre maximal d''actionneurs atteint',clred);
+    s:='Nombre maximal d''actionneurs atteint';
+    Affiche(s,clred);
+    Formconfig.LabelInfo.Caption:=s;
     exit;
   end;
 
@@ -11524,7 +11547,9 @@ begin
   clicliste:=true;
   if NbreSignaux>=NbreMaxiSignaux then
   begin
-    Affiche('Nombre maximal de signaux atteint',clRed);
+    s:='Nombre maximal de signaux atteint';
+    formconfig.LabelInfo.Caption:=s;
+    Affiche(s,clRed);
     exit;
   end;
 
@@ -13095,7 +13120,9 @@ var i : integer;
 begin
   if MaxAiguillage>=NbreMaxiAiguillages then
   begin
-    Affiche('Nombre maximal d''aiguillages atteint',clRed);
+    s:='Nombre maximal d''aiguillages atteint';
+    formconfig.LabelInfo.caption:=s;
+    Affiche(s,clRed);
     exit;
   end;
   clicliste:=true;
@@ -14824,7 +14851,12 @@ end;
 procedure ajoute_train;
 var i : integer;
 begin
-  if nTrains>=Max_Trains then exit;
+  if nTrains>=Max_Trains then
+  begin
+    formconfig.labelinfo.caption:='Nombre maximal de trains atteint';
+    Affiche('Nombre maximal de trains atteint',clred);
+    exit;
+  end;
   clicListe:=true;
   inc(nTrains);
   with trains[ntrains] do
@@ -14855,7 +14887,8 @@ begin
   end;
 
   clicListeTrains(ntrains);
-  cree_image_onglet_Train(ntrains);
+  cree_image_onglet_Train(ntrains);   // créée l'icone du nouveau train
+  Affiche_TrainsT;                    // et l'affiche
 
   // ajoute le compteur
   cree_GB_compteur(ntrains);
@@ -14975,7 +15008,8 @@ begin
       inc(i);
   until i>ntrains;
 
-  Formprinc.ScrollBoxTrains.Repaint;
+  Affiche_TrainsT;
+  //Formprinc.ScrollBoxTrains.Repaint;
 
   config_modifie:=true;
   FormConfig.ListBoxTrains.Clear;
@@ -19071,7 +19105,7 @@ end;
 // Nouvelle fonction
 procedure TFormConfig.ButtonNouvFLClick(Sender: TObject);
 begin
-  if NbreFL>=100 then exit;
+  if NbreFL>=Max_fonctions then exit;
   inc(NbreFL,1);
   FoncCourante:=NbreFL; // nombre de fonctions
   ComboBoxFL.Items.add(NomVAR+' '+intToSTR(NbreFL));
@@ -20607,7 +20641,7 @@ end;
 
 procedure TFormConfig.EditNomTrainKeyPress(Sender: TObject; var Key: Char);
 begin
-  if (key=',') or (key='+') then key:=#0;
+ if (key=',') then key:=#0;
 end;
 
 procedure TFormConfig.EditNomPeriphKeyPress(Sender: TObject;
@@ -20619,6 +20653,16 @@ end;
 procedure TFormConfig.CheckBoxAffMemoClick(Sender: TObject);
 begin
   EditOuvreEcran.Enabled:=not(CheckBoxAffMemo.checked);
+end;
+
+procedure TFormConfig.EditPortCDMKeyPress(Sender: TObject; var Key: Char);
+begin
+  if (key=',') or (key='+') then key:=#0;
+end;
+
+procedure TFormConfig.ComboBoxDecodeurPersoKeyPress(Sender: TObject; var Key: Char);
+begin
+  if (key=',') then key:=#0;
 end;
 
 end.

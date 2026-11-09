@@ -1,6 +1,6 @@
 object FormPrinc: TFormPrinc
-  Left = 104
-  Top = 251
+  Left = 196
+  Top = 320
   Anchors = [akLeft, akTop, akRight]
   BorderStyle = bsNone
   Caption = 'Signaux complexes'
@@ -6315,7 +6315,7 @@ object FormPrinc: TFormPrinc
       Top = 200
       Width = 393
       Height = 265
-      ActivePage = TabSheetTrains
+      ActivePage = TabSheetSig
       Anchors = []
       TabOrder = 5
       OnChange = PageControlChange
@@ -6328,7 +6328,7 @@ object FormPrinc: TFormPrinc
           Left = 0
           Top = 4
           Width = 225
-          Height = 233
+          Height = 197
           HorzScrollBar.Increment = 48
           HorzScrollBar.Tracking = True
           VertScrollBar.Smooth = True
@@ -6366,7 +6366,7 @@ object FormPrinc: TFormPrinc
         object ScrollBoxTrains: TScrollBox
           Left = 8
           Top = 24
-          Width = 321
+          Width = 361
           Height = 169
           Anchors = [akLeft, akTop, akRight, akBottom]
           Color = clSilver
@@ -6383,8 +6383,8 @@ object FormPrinc: TFormPrinc
         object ScrollBoxC: TScrollBox
           Left = 0
           Top = 0
-          Width = 297
-          Height = 177
+          Width = 345
+          Height = 201
           VertScrollBar.Smooth = True
           Anchors = [akLeft, akTop, akRight, akBottom]
           Color = clSilver
