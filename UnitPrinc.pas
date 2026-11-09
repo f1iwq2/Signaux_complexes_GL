@@ -5749,7 +5749,6 @@ begin
       begin
         Top:=(height+5)*((i-1) div nTrainsX);   // détermine le point d'origine
         Left:=(Largtot+5)*((i-1) mod (nTrainsX));
-
       end;
       with LabelTrain[i] do
       begin
@@ -22094,7 +22093,7 @@ begin
   procetape('Lecture de la configuration');
   lit_config;
 
-  clientInfo.Open; // &&& se connecte au serveur SC et envoie les infos
+  //clientInfo.Open; // &&& se connecte au serveur SC et envoie les infos
 
   {$IF CompilerVersion >= 28.0}
   procetape('Application des styles');

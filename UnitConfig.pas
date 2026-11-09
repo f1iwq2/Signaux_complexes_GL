@@ -14886,9 +14886,11 @@ begin
     perform(WM_VSCROLL,SB_BOTTOM,0);
   end;
 
-  clicListeTrains(ntrains);
   cree_image_onglet_Train(ntrains);   // créée l'icone du nouveau train
+
+  clicListeTrains(ntrains);           // l'affiche
   Affiche_TrainsT;                    // et l'affiche
+  change_clic_train(ntrains);         // sélectionne le train dans la fenetre de droite dans l'onglet trains
 
   // ajoute le compteur
   cree_GB_compteur(ntrains);
@@ -15012,7 +15014,14 @@ begin
   //Formprinc.ScrollBoxTrains.Repaint;
 
   config_modifie:=true;
-  FormConfig.ListBoxTrains.Clear;
+
+  with FormConfig do
+  begin
+    ListBoxTrains.Clear;
+
+    // Efface l'icone de train
+    ImageTrain.Canvas.Rectangle(0,0,ImageTrain.Width,ImageTrain.Height);
+  end;
 
   // réafficher la liste
   for i:=1 to ntrains do
