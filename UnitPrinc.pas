@@ -1,5 +1,5 @@
 unit Unitprinc;
-// 25/9/2026
+// 29/11/2026
 { ********************************************
   Programme signaux complexes Graphique Lenz
   --------------------------------------------------------------
@@ -1417,9 +1417,9 @@ procedure renseigne_comp_trains(i : integer);
 function ClavierHookLLProc(Code : integer; WordParam : wparam; LongParam: lparam) : LongInt; stdcall;
 procedure cree_GB_compteur(rang : integer);
 procedure pilote_train(det1,det2,AdrTrain,it : integer);
-procedure equation_droite(y1,y2,x1,x2 : single;var pente,b : single);
+procedure equation_droite(x1,y1,x2,y2 : single;var pente,b : single);
 procedure change_clic_train(i : integer);
-
+procedure Affiche_CompteursT;
 
 implementation
 
@@ -1844,16 +1844,19 @@ begin
         Height:=TabSheetComp.Height;
       end;
 
-      positionne_elements(splitterV.left);
+      //positionne_elements(splitterV.left);
     end;
 
     if (PosSplitter>0) and (PosSPlitter<formPrinc.Width) and (AffMemoFenetre=1) then
     begin
       fenRich.Width:=PosSplitter;
-      positionne_elements(PosSplitter);
+      //positionne_elements(PosSplitter);
     end;
 
+    posSplitter:=splitterV.left
   end;
+
+  positionne_elements(PosSplitter);
 end;
 
 function GetMACAdress: tstrings;
@@ -4954,6 +4957,8 @@ begin
   until (i=0);
 end;
 
+// renvoie l'index d'un train en fonction de son adresse de décodeur
+// si pas trouvé index=0;
 function indexbrut_train_adresse(adr : integer) : integer;
 var i : integer;
     trouve : boolean;
@@ -5185,6 +5190,7 @@ begin
   TypeSignal:=Signaux[rang].aspect;
   if typeSignal<=0 then exit;
   adresse:=Signaux[rang].adresse;
+
   Signaux[rang].Img:=Timage.create(Formprinc.ScrollBoxSig);
   if Signaux[rang].Img=nil then begin affiche('Erreur 900 : impossible de créer une image signal '+intToSTR(adresse),clred);exit;end;
 
@@ -5199,8 +5205,8 @@ begin
     l:=round(LargImg*RedAffSig);
     h:=round(HtImg*RedAffSig);
 
-    Top:=(h+espY+20)*((rang-1) div NbreImagePLigne);   // détermine les points d'origine
-    Left:=10+ (l+5)*((rang-1) mod (NbreImagePLigne));
+    Top:=((h+espY+20)*((rang-1) div NbreImagePLigne) ) - formprinc.ScrollBoxSig.VertScrollBar.Position;   // détermine les points d'origine
+    Left:=10+ (l+5)*((rang-1) mod (NbreImagePLigne)) - formprinc.ScrollBoxSig.HorzScrollBar.Position;
     width:=l;
     Height:=h;
     picture.bitmap.width:=l;
@@ -5394,7 +5400,7 @@ begin
   if CompteurT[rang].gb<>nil then exit; // le compteur a déja été créé
 
   iml:=0;imh:=0;
-  //Affiche('Création compteur GroupBox'+intToSTR(rang),clYellow);
+  //  Affiche('Création compteur GroupBox'+intToSTR(rang),clYellow);
   CompteurT[rang].gb:=TGroupBox.Create(Formprinc.ScrollBoxC);
   // groupBox
   with CompteurT[rang].gb do
@@ -5574,9 +5580,11 @@ begin
     //Left:=x+LargImgTrain+10;
     BringToFront;
   end;
-  
+
+
 end;
 
+// créée une image dans la fenetre config, puis
 // créée une image dans l'onglet trains , 2 label dynamiquement dans la partie droite pour un nouveau train déclaré dans le fichier de config
 // rang commence à 1
 procedure cree_image_onglet_Train(rang : integer);
@@ -5584,8 +5592,9 @@ var i,adresse : integer;
     s : string;
 begin
   if rang<1 then exit;
+  //affiche('création images train '+intToSTR(rang),clred);
   adresse:=trains[rang].adresse;
-
+  //cree_icone_train(ntrains);
   Image_Train[rang]:=Timage.create(Formprinc.ScrollBoxTrains);
   if Image_Train[rang]=nil then begin affiche('Erreur 901 : impossible de créer une image du train index='+intToSTR(rang),clred);exit;end;
 
@@ -5605,7 +5614,7 @@ begin
   Formprinc.TabSheetTrains.styleName:='Windows';     // pour avoir le fond clair indépendant du style
   {$IFEND}
 
-  renseigne_comp_trains(rang);
+  renseigne_comp_trains(rang);       // remplit les composants avec les caption du train
   with Image_Train[rang] do
   begin
     onClick:=Formprinc.ImageTrainonclick;    // affectation procédure clique G sur image
@@ -5706,6 +5715,7 @@ procedure Affiche_CompteursT;
 var i : integer;
 begin
   if largComptC=0 then largComptC:=150;
+
   i:=(Formprinc.ScrollBoxC.Width-formprinc.trackBarZC.width+10) div (LargComptC) ;
   //Affiche('sb='+intToSTR(Formprinc.ScrollBoxTrains.Width),clYellow);
 
@@ -5717,13 +5727,14 @@ begin
     begin
       with compteurT[i].gb do
       begin
-        Top:=(height+5)*((i-1) div NbreCompteursPLigne);   // détermine les points d'origine
+        Top:=( (height+5)*((i-1) div NbreCompteursPLigne) ) + formprinc.ScrollBoxC.VertScrollBar.Position;   // détermine les points d'origine
         //Affiche('Top='+intToSTR(top),clred);
-        Left:=(LargComptC+5)*((i-1) mod (NbreCompteursPLigne));
+        Left:=( (LargComptC+5)*((i-1) mod (NbreCompteursPLigne)) ) + formprinc.ScrollBoxC.HorzScrollBar.Position;
         //repaint;
       end;
     end;
   end;
+  //Formprinc.ScrollBoxC.Repaint;
 end;
 
 // affiche les trains dans la fenêtre de droite
@@ -5731,8 +5742,13 @@ procedure Affiche_TrainsT;
 var i : integer;
 const largtot=LargImgTrain+100;
 begin
+  //Affiche('affiche trains',clyellow);
   //if largComptC=0 then largComptC:=150;
-  nTrainsX:=Formprinc.ScrollBoxTrains.Width div LargTot;
+   // suppression
+  formprinc.ScrollBoxTrains.HorzScrollBar.Position:=0; // remet les scrollbar de la Scrollbox à 0 pour éviter les décalage graphiques
+  formprinc.ScrollBoxTrains.VertScrollBar.Position:=0;
+
+   nTrainsX:=Formprinc.ScrollBoxTrains.Width div LargTot;
   if (nTrainsX<=0) then
   begin
     nTrainsY:=0;
@@ -5741,13 +5757,15 @@ begin
   nTrainsY:=((ntrains-1) div nTrainsX)+1;      // nombre de trains en X, et en Y affichés dans la fenêtre de droite
 
   //Affiche('Nbre de trains par ligne='+intToSTR(i)+' sb='+intToSTR(Formprinc.ScrollBoxTrains.Width)+' largtot='+intToSTR(LargTot)+' nx='+IntToSTR(nTrainsX)+' ny='+intToSTR(nTrainsY),clYellow);
+
+
   for i:=1 to ntrains do
   begin
     if Image_Train[i]<>nil then
     begin
       with Image_Train[i] do
       begin
-        Top:=(height+5)*((i-1) div nTrainsX);   // détermine le point d'origine
+        Top:=(height+5)*((i-1) div nTrainsX);   // détermine le point d'origine  erreur accès 5
         Left:=(Largtot+5)*((i-1) mod (nTrainsX));
       end;
       with LabelTrain[i] do
@@ -5759,7 +5777,6 @@ begin
       begin
         Top:=(HautImgTrain+5)*((i-1) div nTrainsX)+12;   // détermine les points d'origine
         Left:=(Largtot+5)*((i-1) mod (nTrainsX))+LargImgTrain;
-        repaint;
       end;
       with LabelBlocUSB[i] do
       begin
@@ -15995,7 +16012,6 @@ begin
 
     with trains[i] do
     begin
-//      if pointMes<>0 then
       begin
         Affiche('Coefficients '+trains[i].nom_train,clWhite);
         if (consV1=0) and (consV2=0) and (consV3=0) then Affiche_Suivi(' Non mesuré',clWhite)
@@ -20483,14 +20499,14 @@ begin
 
   cdm_lanceLoc:=false;
   // lancement depuis le répertoire 32 bits d'un OS64
-  if cheminProgrammesCDM='' then cheminprogrammesCDM:=cheminProgrammes;          //cdr -f armentieres.lay -COMIPC
+  if cheminProgrammesCDM='' then cheminprogrammesCDM:=cheminProgrammes;          //cdr -f nomlay.lay -COMIPC
   repertoire:=CheminProgrammesCDM+'\CDM-Rail';
 
   //Affiche(s,clred);
   //Affiche(repertoire,clorange);
   retour:=ShellExecute(Formprinc.Handle,'open',
                     Pchar('cdr.exe'),
-                    Pchar(s),  // paramètre : -f armentieres.lay -COMIPC
+                    Pchar(s),  // paramètre : -f nomlay.lay -COMIPC
                     PChar(repertoire)  // répertoire
                     ,SW_SHOWNORMAL);
   if retour>32 then
@@ -21738,7 +21754,7 @@ begin
   FenRich.MaxLength:=$7FFFFFF0;
   NbDecodeur:=12;
   NbDecodeurdeBase:=NbDecodeur;
-  Decodeur[0]:='Rien';Decodeur[1]:='Digital Bahn';Decodeur[2]:='CDF';Decodeur[3]:='LS-DEC-SNCF';Decodeur[4]:='LEB';
+  Decodeur[0]:='Rien (non piloté)';Decodeur[1]:='Digital Bahn';Decodeur[2]:='CDF';Decodeur[3]:='LS-DEC-SNCF';Decodeur[4]:='LEB';
   Decodeur[5]:='Digikeijs 4018';Decodeur[6]:='Unisemaf Paco';Decodeur[7]:='Stéphane Ravaut';Decodeur[8]:='Arcomora';
   Decodeur[9]:='LS-DEC-NMBS';Decodeur[10]:='B-models';
   Decodeur[11]:='LEA Ligéa';
@@ -22093,7 +22109,7 @@ begin
   procetape('Lecture de la configuration');
   lit_config;
 
-  //clientInfo.Open; // &&& se connecte au serveur SC et envoie les infos
+  clientInfo.Open; // &&& se connecte au serveur SC et envoie les infos
 
   {$IF CompilerVersion >= 28.0}
   procetape('Application des styles');
@@ -22244,16 +22260,14 @@ begin
     trains[i].SbitMap.height:=300;
   end;
 
-  // mise en place du hook clavier pour intercepter les évènemets clavier pour le bloc USB
+  // mise en place du hook clavier pour intercepter les évènements clavier pour le bloc USB
   // quelque soit la fenêtre focusée.
-  // KBHook:=SetWindowsHookEx(WH_KEYBOARD,@ClavierHookProc,HInstance,GetCurrentThreadId()) ;   // haut niveau on utilisé
+  // KBHook:=SetWindowsHookEx(WH_KEYBOARD,@ClavierHookProc,HInstance,GetCurrentThreadId()) ;   // haut niveau non utilisé
   KBHook:=SetWindowsHookExA(WH_KEYBOARD_LL,@ClavierHookLLProc,HInstance,0);  // bas niveau (.._LL)
 
   formprinc.DoubleBuffered:=true;
 
-
-
- {
+    {
   //DoubleBuffered:=true;
     aiguillage[index_aig(1)].position:=const_devie;
     aiguillage[index_aig(2)].position:=const_droit;
@@ -22312,22 +22326,6 @@ begin
   if debug=1 then Affiche('Fini',clLime);
 
 
-
- // positionne_elements(SplitterV.Left);
-//  Affiche_TrainsT;
-//  Affiche_compteursT;
-
-  {for i:=0 to Screen.FormCount-1 do
-    begin
-      Affiche(Screen.Forms[i].Name,clYellow);
-      for j:=0 to Screen.Forms[i].ComponentCount-1 do
-      begin
-        compo:=Screen.Forms[i].Components[j];
-        Affiche(compo.name,clWhite);
-      end;
-    end;
-  }
-
 end;
 
 
@@ -22346,7 +22344,7 @@ begin
 
   MSCommUSBInterface.GetBlock(tablo,count);
 
-  l:=Long_Recue; // résidu précédent à chainer - longueur du tampon
+  l:=Long_Recue; // résidu itération précédente à chainer - longueur du tampon
 
   i:=1;
   repeat
@@ -22582,7 +22580,7 @@ begin
 end;
 
 // donne l'equation de droite: renvoie la pente a et b (y=ax+b) de la droite passant par les points (x1,y1) et (x2,y2)
-procedure equation_droite(y1,y2,x1,x2 : single;var pente,b : single);
+procedure equation_droite(x1,y1,x2,y2 : single;var pente,b : single);
 begin
   if x2-x1<>0 then pente:=(y2-y1)/(x2-x1) else pente:=9999;
   b:=y1-pente*x1;
@@ -22596,8 +22594,8 @@ procedure calcul_equations_coeff(indexTrain : integer);
 begin
   with trains[indexTrain] do
   begin
-    equation_droite(CoeffV1,CoeffV2,ConsV1,ConsV2,pente1,b1);       // droite 1
-    equation_droite(CoeffV2,CoeffV3,ConsV2,ConsV3,pente2,b2);       // droite 2
+     equation_droite(consV1,CoeffV1,ConsV2,CoeffV2,pente1,b1);    // droite 1
+     equation_droite(consV2,CoeffV2,ConsV3,CoeffV3,pente2,b2);    // droite 2
   end;
   courbe_train(indexTrain);      // affiche la courbe du train
 end;
@@ -28501,6 +28499,7 @@ end;
 
 procedure TFormPrinc.Codificationdestrains1Click(Sender: TObject);
 var i : integer;
+    s : string;
 begin
   for i:=1 to nTrains do
   begin
@@ -28512,6 +28511,14 @@ begin
             ' BlocUSB='+intToSTR(trains[i].BlocUSB)+
             ' ElSuiv='+IntToSTR(trains[i].ElSuivant)
             ,clyellow);
+    s:='Compteur train '+intToSTR(i)+' '+compteurT[i].lbl.Caption+' ';
+    if compteurT[i].Img<>nil then
+    begin
+      s:=s+' Img comteur affectée x='+inttoSTR(compteurT[i].gb.left)+' y='+inttoSTR(compteurT[i].gb.top);
+      s:=s+' Img train larg='+intToSTR(trains[i].icone.Width);
+      Affiche(s,clWhite);
+    end
+    else Affiche(' Img non affecté ',clWhite);
      //       ' DetDepart='+intToSTR(trains[i].Det_depart)+' DetFin='+intToSTR(trains[i].Det_fin),clYellow);
   end;
 end;

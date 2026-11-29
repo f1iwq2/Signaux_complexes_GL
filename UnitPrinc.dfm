@@ -1,6 +1,6 @@
 object FormPrinc: TFormPrinc
-  Left = 196
-  Top = 320
+  Left = 326
+  Top = 136
   Anchors = [akLeft, akTop, akRight]
   BorderStyle = bsNone
   Caption = 'Signaux complexes'
@@ -6315,7 +6315,7 @@ object FormPrinc: TFormPrinc
       Top = 200
       Width = 393
       Height = 265
-      ActivePage = TabSheetSig
+      ActivePage = TabSheetTrains
       Anchors = []
       TabOrder = 5
       OnChange = PageControlChange

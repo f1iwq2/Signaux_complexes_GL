@@ -597,12 +597,18 @@ begin
   if ProcPrinc then Affiche('Init compteur de vitesse '+intToSTR(i)+' composant '+c.name,clYellow);
 
   typDest:=Trien;
+  if c=nil then
+  begin
+    Affiche('Anomalie 48 i='+intToSTR(i),clred);
+    exit;
+  end;
+
   if c is tform then typDest:=fen;      // si le compteur est la fenetre unique
   if c is tGroupBox then typDest:=gb;   // si le compteur est le groupBox de la fenetre principale
   if c is tImage then typDest:=im;      // si le compteur est l'image de l'onglet config compteurs
   if typDest=Trien then
   begin
-    Affiche('Anomalie 48 i='+intToSTR(i),clred);
+    Affiche('Anomalie 49 i='+intToSTR(i),clred);
     exit;
   end;
 
@@ -646,6 +652,9 @@ begin
   end;
   if typDest=gb then
   begin
+    formprinc.ScrollBoxC.VertScrollBar.Position:=0;  // remet la vertscrollbar de la Scrollboxc à 0 pour éviter les décalage graphiques
+    formprinc.ScrollBoxC.HorzScrollBar.Position:=0;  
+
     compteurT[i].paramcompt.ComptA:=(maxi-mini)/vmax;
     compteurT[i].paramcompt.ComptB:=mini;
   end;
@@ -688,6 +697,8 @@ begin
       gb.Width:=LargComptC;
       gb.height:=ofsGBH+him+CompteurT[i].tb.Height+ofsGBB;
       gb.Top:=(gb.Height+5)*((i-1) div NbreCompteursPLigne);
+
+      //Affiche('GB'+intToSTR(i)+'.top='+intToSTR(CompteurT[i].gb.Top),clYellow);
       gb.left:=(LargComptC+5)*((i-1) mod (NbreCompteursPLigne));
       Img.height:=HautComptC;
       paramCompt.ImgL:=lim;
@@ -721,6 +732,7 @@ begin
     end;
 
     //ne pas faire compteurT[i].FCBitMap.Free çà fait une exception si il est déja en nil, contrairement à D13.
+    if compteurT[i].FcBitmap<>nil then compteurT[i].FcBitmap.Free;
     compteurT[i].fcBitMap:=tbitmap.Create;
     with compteurT[i].FCBitMap do
     begin
@@ -864,6 +876,9 @@ begin
     //Aiguille_compteur(1,1,formconfig.ImageCTC);
     Aiguille_compteur(i,i,formconfig.ImageCTC);
   end;
+
+
+
 end;
 
 // repositionne le compteur principal

@@ -113,7 +113,7 @@ begin
 
   if trouve=false then
   begin
-    Affiche('Erreur 57 : détecteur '+intToSTR(det1)+' trouvé dans aucun des TCO',clOrange);
+    Affiche('Erreur 66 : détecteur '+intToSTR(det1)+' trouvé dans aucun des TCO',clOrange);
     exit;
   end;
 
@@ -201,7 +201,7 @@ begin
 
   if trouve=false then
   begin
-    Affiche('Erreur 57 : détecteur '+intToSTR(det1)+' trouvé dans aucun des TCO',clOrange);
+    Affiche('Erreur 68 : détecteur '+intToSTR(det1)+' trouvé dans aucun des TCO',clOrange);
     exit;
   end;
 

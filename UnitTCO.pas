@@ -6316,6 +6316,7 @@ begin
     begin
       pen.color:=clfond[indexTCO];
       equation_droite(xf,y0,x0,yf,a1,b1);
+
       // droite a2,b2 // passant par x2,y2
       a2:=a1;
 
@@ -6338,7 +6339,7 @@ begin
       // masquage inf
       pen.Width:=epaisseur;
       pen.color:=clFond[indexTCO];
-      x2:=xf-round(7*frxGlob[indexTCO]);y2:=y0+round(18*fryGlob[indexTCO]);
+      x2:=xf-round(5*frxGlob[indexTCO]);y2:=y0+round(18*fryGlob[indexTCO]);
       b2:=y2-a2*x2;
       x1:=x0+round(16*frxGlob[indexTCO]);
       y1:=round(a2*x1+b2);
@@ -6465,7 +6466,8 @@ begin
       with canvas do
       begin                                                              
         // donne l'équation de droite y=ax+b passant par les points (x1,y1) (x2,y2)
-        equation_droite(xc,yc,xf,y0,a1,b1);
+        equation_droite(xf,yc,xc,y0,a1,b1);
+
         //haut
         moveTo(x0,yc); LineTo(xc-epaisseur,yc);
         LineTo(xc+epaisseur,round((xc+epaisseur)*a1+b1) ); LineTo(xf,y0);
@@ -6610,7 +6612,8 @@ begin
     if testbit(pont,0) or testbit(pont,4) then
     begin
       pen.color:=clfond[indexTCO];
-      equation_droite(x0,y0,xf,yf,a1,b1);
+      equation_droite(x0,y0,xf,yf,a1,b1);   
+
       // droite a2,b2 // passant par x2,y2
       a2:=a1;
 
@@ -6752,6 +6755,7 @@ begin
       begin
         // donne l'équation de droite y=ax+b passant par les points (x1,y1) (x2,y2)
         equation_droite(x0,y0,xc,yc,a1,b1);
+        
         moveTo(x0,y0);LineTo(xc-epaisseur,round((xc-epaisseur)*a1+b1) ); LineTo(xc+epaisseur,yc); LineTo(xf,yc);
 
         moveTo(x0,yc);lineTo(xc-epaisseur,yc);
@@ -6898,16 +6902,18 @@ begin
       a2:=a1;
 
       // masquage G
-      x2:=xf-round(21*frxGlob[indexTCO]);y2:=y0+round(12*fryGlob[indexTCO]);
-      b2:=y2-a2*x2;
+      // point haut
+      x2:=x0+round(34*frxGlob[indexTCO]); y2:=y0+round(6*fryGlob[indexTCO]);
+      b2:=y2-(a2*x2);
       x1:=x0+round(6*frxGlob[indexTCO]);
       y1:=round(a2*x1+b2);
       moveto(x1,y1);lineTo(x2,y2);
 
+
       // barrière
       pen.width:=epaisseur div 2;
       pen.color:=clBarriere[indexTCO];
-      x2:=xf-round(21*frxGlob[indexTCO]);y2:=y0+round(12*fryGlob[indexTCO]);
+      x2:=x0+round(32*frxGlob[indexTCO]); y2:=y0+round(6*fryGlob[indexTCO]);
       b2:=y2-a2*x2;
       x1:=x0+round(6*frxGlob[indexTCO]);
       y1:=round(a2*x1+b2);
@@ -6916,7 +6922,7 @@ begin
       // masquage D
       pen.Width:=epaisseur;
       pen.color:=clFond[indexTCO];
-      x2:=xf-round(10*frxGlob[indexTCO]);y2:=y0+round(18*fryGlob[indexTCO]);
+      x2:=xf-round(6*frxGlob[indexTCO]);y2:=y0+round(18*fryGlob[indexTCO]);
       b2:=y2-a2*x2;
       x1:=x0+round(16*frxGlob[indexTCO]);
       y1:=round(a2*x1+b2);
@@ -6925,9 +6931,9 @@ begin
       // barrière
       pen.width:=epaisseur div 2;
       pen.color:=clBarriere[indexTCO];
-      x2:=xf-round(10*frxGlob[indexTCO]);y2:=y0+round(18*fryGlob[indexTCO]);
+      x2:=xf-round(7*frxGlob[indexTCO]);y2:=y0+round(20*fryGlob[indexTCO]);
       b2:=y2-a2*x2;
-      x1:=x0+round(16*frxGlob[indexTCO]);
+      x1:=x0+round(20*frxGlob[indexTCO]);
       y1:=round(a2*x1+b2);
       moveto(x1,y1);lineTo(x2,y2);
     end;
@@ -10444,7 +10450,8 @@ end;
 
 //idcanton : indexcanton
 // dessine le canton IdCanton en mode "mode"
-// mode 0:canton normal  1:canton avec poignées
+// mode=0 canton normal  mode=1 : affiche le canton en mode rectangle de sélection avec les poignées
+//       =3  drapeau vert  =4 drapeau rouge
 procedure dessin_canton(IdCanton : integer;mode : integer) ; overload;
 var indexTCO,x,y : integer;
 begin
@@ -10475,8 +10482,7 @@ begin
   dessin_cantonH(indexTCO,Canvas,x,y,mode);
 end;
 
-
-
+// dessine un signak retourné de 180°
 procedure Signal_180(index : integer;ImageSource : TImage;x,y : integer;FrX,FrY : real;inverse : boolean);
 var p : array[0..2] of TPoint;
     TailleY,TailleX : integer;
@@ -10496,13 +10502,6 @@ begin
   p[2].X:=TailleX+1;
   p[2].Y:=0;
 
-  {with PImageTemp[index].Canvas do
-  begin
-    pen.Color:=clred;
-    moveTO(00,0);lineTo(100,0);
-    moveto(0,00);lineto(0,100);
-  end;
-  }
   if inverse then
   begin
     inverse_image(FormTCO[index].ImageTemp2,ImageSource);
@@ -11766,48 +11765,69 @@ begin
           else begin xt:=round(2*frxGlob[indexTCO]);yt:=round(10*fryGlob[indexTCO]);end;
         end;
       end;
-      if (aspect=9) and (Oriente=1) then begin xt:=LargeurCell[indexTCO]-round(25*frxGlob[indexTCO]);yt:=round(60*fryGlob[indexTCO]);end;
-      if (aspect=9) and (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO]-round(20*fryGlob[indexTCO]);end;    // orientation G
-      if (aspect=9) and (Oriente=3) then begin xt:=LargeurCell[indexTCO]+round(20*frxGlob[indexTCO]);yt:=round(10*frYGlob[indexTCO]);end;
-      if (aspect=9) and (Oriente=4) and (pied=1) then begin xt:=round(2*frxGlob[indexTCO]);yt:=round(10*frYGlob[indexTCO]);end;
-      if (aspect=9) and (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      if aspect=9 then
+      begin
+        if (Oriente=1) then begin xt:=LargeurCell[indexTCO]-round(25*frxGlob[indexTCO]);yt:=round(60*fryGlob[indexTCO]);end;
+        if (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO]-round(20*fryGlob[indexTCO]);end;    // orientation G
+        if (Oriente=3) then begin xt:=LargeurCell[indexTCO]+round(20*frxGlob[indexTCO]);yt:=round(10*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=1) then begin xt:=round(2*frxGlob[indexTCO]);yt:=round(10*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      end;
 
-      if (aspect=7) and (Oriente=1) then begin xt:=LargeurCell[indexTCO]-round(25*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO];end;
-      if (aspect=7) and (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO]-round(20*fryGlob[indexTCO]);end;
-      if (aspect=7) and (Oriente=3) then begin xt:=LargeurCell[indexTCO]+2;yt:=round(4*frYGlob[indexTCO]);end;
-      if (aspect=7) and (Oriente=4) and (pied=1) then begin xt:=round(2*frxGlob[indexTCO]);yt:=round(10*frYGlob[indexTCO]);end;
-      if (aspect=7) and (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      if (aspect=7) then
+      begin
+        if (Oriente=1) then begin xt:=LargeurCell[indexTCO]-round(25*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO];end;
+        if (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO]-round(20*fryGlob[indexTCO]);end;
+        if (Oriente=3) then begin xt:=LargeurCell[indexTCO]+2;yt:=round(4*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=1) then begin xt:=round(2*frxGlob[indexTCO]);yt:=round(10*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      end;
 
-      if (aspect=5) and (Oriente=1) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO]+round(25*fryGlob[indexTCO]);end;
-      if (aspect=5) and (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO] ;end;
-      if (aspect=5) and (Oriente=3) then begin xt:=round(10*frxGlob[indexTCO]);yt:=-round(14*fryGlob[indexTCO]);end;
-      if (aspect=5) and (Oriente=4) and (pied=1) then begin xt:=round(35*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
-      if (aspect=5) and (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      if (aspect=5) then
+      begin
+        if (Oriente=1) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO]+round(25*fryGlob[indexTCO]);end;
+        if (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO] ;end;
+        if (Oriente=3) then begin xt:=round(10*frxGlob[indexTCO]);yt:=-round(14*fryGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=1) then begin xt:=round(35*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      end;
 
-      if (aspect=4) and (Oriente=1) then begin xt:=1;yt:=hauteurCell[indexTCO]+round(20*fryGlob[indexTCO]);end;
-      if (aspect=4) and (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO];end;
-      if (aspect=4) and (Oriente=3) then begin xt:=round(10*frxGlob[indexTCO]);yt:=-round(14*fryGlob[indexTCO]);end;
-      if (aspect=4) and (Oriente=4) and (pied=1) then begin xt:=round(35*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
-      if (aspect=4) and (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      if (aspect=4) then
+      begin
+        if (oriente=1) then begin xt:=1;yt:=hauteurCell[indexTCO]+round(20*fryGlob[indexTCO]);end;
+        if (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO];end;
+        if (Oriente=3) then begin xt:=round(10*frxGlob[indexTCO]);yt:=-round(14*fryGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=1) then begin xt:=round(35*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      end;
 
-      if (aspect=3) and (Oriente=1) and (pied=2) then begin xt:=round(-15*frxGlob[indexTCO]);yt:=1;end;  // signal à droite
-      if (aspect=3) and (Oriente=1) and (pied=1) then begin xt:=round(45*frxGlob[indexTCO]);yt:=1;end;  // signal à gauche
-      if (aspect=3) and (Oriente=2) and (pied=1) then begin xt:=round(10*frxGlob[indexTCO]);yt:=round(40*fryGlob[indexTCO]);end;   // signal à G
-      if (aspect=3) and (Oriente=2) and (pied=2) then begin xt:=round(20*frxGlob[indexTCO]);yt:=0;end;   // signal à droite
-      if (aspect=3) and (Oriente=3) then begin xt:=round(40*frxGlob[indexTCO]);yt:=round(36*fryGlob[indexTCO]);end;
-      if (aspect=3) and (Oriente=4) and (pied=1) then begin xt:=round(35*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
-      if (aspect=3) and (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      if (aspect=3) then
+      begin
+        if (Oriente=1) and (pied=2) then begin xt:=round(-15*frxGlob[indexTCO]);yt:=1;end;  // signal à droite
+        if (Oriente=1) and (pied=1) then begin xt:=round(45*frxGlob[indexTCO]);yt:=1;end;  // signal à gauche
+        if (Oriente=2) and (pied=1) then begin xt:=round(10*frxGlob[indexTCO]);yt:=round(40*fryGlob[indexTCO]);end;   // signal à G
+        if (Oriente=2) and (pied=2) then begin xt:=round(20*frxGlob[indexTCO]);yt:=0;end;   // signal à droite
+        if (Oriente=3) then begin xt:=round(40*frxGlob[indexTCO]);yt:=round(36*fryGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=1) then begin xt:=round(35*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+        if (Oriente=4) and (pied=2) then begin xt:=round(3*frxGlob[indexTCO]);yt:=round(1*frYGlob[indexTCO]);end;
+      end;
 
-      if (aspect=2) and (Oriente=1) and (pied=2) then begin xt:=round(-15*frxGlob[indexTCO]);yt:=1;end;  // signal à droite
-      if (aspect=2) and (Oriente=1) and (pied=1) then begin xt:=round(45*frxGlob[indexTCO]);yt:=1;end;  // signal à gauche
-      if (aspect=2) and (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO];end;  // orientation G
-      if (aspect=2) and (Oriente=3) then begin xt:=round(20*frxGlob[indexTCO]);yt:=round(40*fryGlob[indexTCO]);end;  // orientation D
-      if (aspect=2) and (Oriente=4) then begin xt:=round(40*frxGlob[indexTCO]);yt:=round(10*fryglob[indexTCO]);end;  // orientation 180
+      if (aspect=2) then
+      begin
+        if (Oriente=1) and (pied=2) then begin xt:=round(-15*frxGlob[indexTCO]);yt:=1;end;  // signal à droite
+        if (Oriente=1) and (pied=1) then begin xt:=round(45*frxGlob[indexTCO]);yt:=1;end;  // signal à gauche
+        if (Oriente=2) then begin xt:=round(10*frxGlob[indexTCO]);yt:=hauteurCell[indexTCO];end;  // orientation G
+        if (Oriente=3) then begin xt:=round(20*frxGlob[indexTCO]);yt:=round(40*fryGlob[indexTCO]);end;  // orientation D
+        if (Oriente=4) then begin xt:=round(40*frxGlob[indexTCO]);yt:=round(10*fryglob[indexTCO]);end;  // orientation 180
+      end;
 
       // signaux directionnels
-      if (aspect>10) and (aspect<20) and (oriente=1) then begin xt:=1;yt:=hauteurCell[indexTCO]-round(14*fryGlob[indexTCO]);end;
-      if (aspect>10) and (aspect<20) and (oriente=2) then begin xt:=LargeurCell[indexTCO]-round(15*frxGlob[indexTCO]);yt:=0;end;
-      if (aspect>10) and (aspect<20) and (oriente=3) then begin xt:=LargeurCell[indexTCO]-round(15*frxGlob[indexTCO]);yt:=0;end;
+      if (aspect>10) and (aspect<20) then
+      begin
+        if (oriente=1) then begin xt:=1;yt:=hauteurCell[indexTCO]-round(14*fryGlob[indexTCO]);end;
+        if (oriente=2) then begin xt:=LargeurCell[indexTCO]-round(15*frxGlob[indexTCO]);yt:=0;end;
+        if (oriente=3) then begin xt:=LargeurCell[indexTCO]-round(15*frxGlob[indexTCO]);yt:=0;end;
+      end;
 
       with PCanvasTCO[indexTCO] do
       begin
@@ -12722,8 +12742,23 @@ var i,ir,adresse,But,Bimage,direction,ancienX,ancienY,x,y,xn,yn,Xdet1,yDet1,iter
       7 : if ancienx<x then begin xn:=x+1;yn:=y-1; end else begin yn:=y;xn:=x-1;end;
       8 : if ancienX<x then begin xn:=x+1;yn:=y+1; end else begin yn:=y;xn:=x-1;end;
       9 : if ancienX<x then begin xn:=x+1;yn:=y; end else begin xn:=x-1;yn:=y+1;end;
-     10 : if ancienX<x then begin xn:=x+1;yn:=y-1;end else begin xn:=x-1;yn:=y+1;end;
-     11 : if ancienX<x then begin xn:=x+1;yn:=y+1;end else begin xn:=x-1;yn:=y-1;end;
+     10 : begin
+            if debugTCO then
+            begin
+              s:='El 10';if adresse<>0 then s:=s+'adr='+intToStr(adresse);
+              AfficheDebug(s,clyellow);
+            end;
+            if ancienX<x then begin xn:=x+1;yn:=y-1;end else begin xn:=x-1;yn:=y+1;end;
+          end;
+
+     11 : begin
+            if debugTCO then
+            begin
+              s:='El 11';if adresse<>0 then s:=s+'adr='+intToStr(adresse);
+              AfficheDebug(s,clyellow);
+            end;
+            if ancienX<x then begin xn:=x+1;yn:=y+1;end else begin xn:=x-1;yn:=y-1;end;
+          end;
      12 : begin
             if (ancienX>x) and (ancienY>=Y) then begin xn:=x-1;yn:=y-1;end;
             if (ancienX<x) and (ancienY<Y) then

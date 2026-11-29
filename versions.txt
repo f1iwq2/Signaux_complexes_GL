@@ -383,5 +383,9 @@ version 11.3    Correction compilation des fonctions logiques.
 version 11.4    Plus d'attente de l'ACK de CDM dans les communications Com-ip
                 Correction bug montée/descente périphériques onglet configuration/périphériques
 version 11.5	Améliorations diverses.
+version 11.51   Correction bug suppression et création de train
+version 11.52	Correction bug tco affichage ponts.
+                Correction bug suppression train.
+				
 
 

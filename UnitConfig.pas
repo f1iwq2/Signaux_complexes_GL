@@ -1106,6 +1106,7 @@ function crans_to_Vrcms(v,idTrain : integer) : single;
 procedure courbe_train(indexTrain : integer);
 procedure cree_icone_train(i : integer);
 function supprime_virgules(s : string) : string;
+procedure cree_train;
 
 implementation
 
@@ -3203,6 +3204,7 @@ end;
 
 procedure cree_icone_train(i : integer);
 begin
+ // Affiche(' crée icone train '+intToSTR(i),clyellow);
   Trains[i].icone:=Timage.create(nil);
   with Trains[i].icone do
   begin
@@ -4692,6 +4694,9 @@ const LessThanValue=-1;
         if i=0 then i:=length(s)+1;
         trains[ntrains].NomIcone:=copy(s,1,i-1);
         cree_icone_train(ntrains);
+        
+        Formprinc.ScrollBoxTrains.VertScrollBar.Position:=0; //  remet la vertscrollbar de la Scrollbox à 0 pour éviter les décalage graphiques
+        Formprinc.ScrollBoxTrains.HorzScrollBar.Position:=0; //  remet la vertscrollbar de la Scrollbox à 0 pour éviter les décalage graphiques
 
         Formprinc.ComboTrains.Items.Add(trains[ntrains].nom_train);
         delete(s,1,i-1);
@@ -8126,6 +8131,7 @@ begin
       else Affiche('Le fichier icône train '+s+' n''a pas été trouvé',clred);
     end;
     cree_image_onglet_train(i);
+
   end;
 
   //affecte_trains_config;  // affecte les trains aux cantons
@@ -11656,6 +11662,9 @@ begin
   raz_champs_sig;
 
   // suppression
+  formprinc.ScrollBoxSig.HorzScrollBar.Position:=0; // remet les scrollbar de la Scrollbox à 0 pour éviter les décalage graphiques
+  formprinc.ScrollBoxSig.VertScrollBar.Position:=0;
+
   n:=0;
   i:=1;
   repeat
@@ -14848,6 +14857,25 @@ begin
   end;
 end;
 
+procedure cree_train;
+begin
+  inc(nTrains);
+
+  cree_icone_train(ntrains);
+
+  with trains[ntrains] do
+  begin
+    nom_train:='train'+intToSTR(nTrains);
+    adresse:=99;
+    VitNominale:=60;
+    VitRalenti:=40;
+    vitmax:=120;
+  end;
+  cree_image_onglet_Train(ntrains);   // créée l'icone du nouveau train dans la page onglet et config
+  cree_GB_compteur(ntrains);
+
+end;
+
 procedure ajoute_train;
 var i : integer;
 begin
@@ -14858,17 +14886,8 @@ begin
     exit;
   end;
   clicListe:=true;
-  inc(nTrains);
-  with trains[ntrains] do
-  begin
-    nom_train:='train';
-    adresse:=99;
-    VitNominale:=60;
-    VitRalenti:=40;
-    vitmax:=120;
-  end;
 
-  cree_icone_train(nTrains);
+  cree_train;
 
   ligneclicTrain:=ntrains-1;
   clicListe:=false;
@@ -14886,19 +14905,44 @@ begin
     perform(WM_VSCROLL,SB_BOTTOM,0);
   end;
 
-  cree_image_onglet_Train(ntrains);   // créée l'icone du nouveau train
-
   clicListeTrains(ntrains);           // l'affiche
   Affiche_TrainsT;                    // et l'affiche
   change_clic_train(ntrains);         // sélectionne le train dans la fenetre de droite dans l'onglet trains
-
-  // ajoute le compteur
-  cree_GB_compteur(ntrains);
+   
 end;
 
 procedure TFormConfig.ButtonNTClick(Sender: TObject);
 begin
   ajoute_train;
+end;
+
+procedure supprime_composants_train(r : integer);
+begin
+  //affiche('supprime composants du train '+intToSTR(r),clOrange);
+
+  trains[r].icone.Free;            
+  image_train[r].Free;
+  labeltrain[r].Free;
+  LabelVitesse[r].Free;
+  labelBlocUSB[r].Free;
+  trains[r].icone:=nil;
+  image_train[r]:=nil;
+  labeltrain[r]:=nil;
+  LabelVitesse[r]:=nil;
+  labelBlocUSB[r]:=nil;
+  // composants onglet compteurs
+  compteurT[r].Img.Free;
+  compteurT[r].img:=nil;
+  compteurT[r].tb.Free;
+  compteurT[r].tb:=nil;
+  compteurT[r].lbl.Free;
+  compteurT[r].lbl:=nil;
+  compteurT[r].bouton.Free;
+  compteurT[r].bouton:=nil;
+  compteurT[r].FcBitmap.Free;
+  compteurT[r].FcBitmap:=nil;
+  compteurT[r].gb.Free;
+  compteurT[r].gb:=nil;
 end;
 
 // supprime le ou les train sélectionnés dans le richEdit
@@ -14952,58 +14996,48 @@ begin
     if formconfig.ListBoxTrains.selected[i-1] then
     begin
       j:=i;
-      Affiche('Supprime train '+intToSTR(j)+' '+Trains[j].nom_train,clOrange);
+      Affiche('Supprime train '+intToSTR(j)+' : '+Trains[j].nom_train,clOrange);
       // libérer les composants car on va réaffecter des noms
-      trains[j].icone.Free;
-      image_train[j].free;
-      labeltrain[j].free;
-      LabelVitesse[j].free;
-      labelBlocUSB[j].free;
-      trains[j].icone:=nil;
-      image_train[j]:=nil;
-      labeltrain[j]:=nil;
-      LabelVitesse[j]:=nil;
-      labelBlocUSB[j]:=nil;
-      // composants onglet compteurs
-      compteurT[j].Img.Free;
-      compteurT[j].img:=nil;
-      compteurT[j].tb.Free;
-      compteurT[j].tb:=nil;
-      compteurT[j].lbl.Free;
-      compteurT[j].lbl:=nil;
-      compteurT[j].bouton.Free;
-      compteurT[j].bouton:=nil;
-      compteurT[j].FcBitmap.Free;
-      compteurT[j].FcBitmap:=nil;
-      compteurT[j].gb.free;
-      compteurT[j].gb:=nil;
+      supprime_composants_train(j);    // il faut supprimer les composants
 
       // décaler le reste du tableau
-      for j:=i to nTrains do
+      for j:=i to nTrains-1 do
       begin
-        if j<ntrains then
+        formconfig.ListBoxTrains.selected[j-1]:=formconfig.ListBoxTrains.selected[j];
+        trains[j]:=trains[j+1];
+
+        image_train[j]:=image_train[j+1];
+        image_train[i].Parent:=Formprinc.ScrollBoxTrains;
+
+        //image_train[j+1].name:='provisoire';
+        //image_train[j].Name:='ImageTrain'+IntToSTR(j);
+        // renseigne les composants train page principale
+
+        labeltrain[j]:=labeltrain[j+1];
+        LabelVitesse[j]:=LabelVitesse[j+1];
+        LabelBlocUSB[j]:=LabelBlocUSB[j+1];
+
+        renseigne_comp_trains(j);
+        // Affiche(intToSTR(j)+' '+Image_train[j].Name+' '+trains[j].nom_train,clYellow);
+
+        // onglet compteurs
+        compteurT[j]:=compteurt[j+1];
+        with compteurT[j] do
         begin
-         formconfig.ListBoxTrains.selected[j-1]:=formconfig.ListBoxTrains.selected[j];
-          trains[j]:=trains[j+1];
-          image_train[j]:=image_train[j+1];
-          image_train[j].Name:='ImageTrain'+IntToSTR(j);
-          // renseigne les composants train page principale
-          labeltrain[j]:=labeltrain[j+1];
-          LabelVitesse[j]:=LabelVitesse[j+1];
-          LabelBlocUSB[j]:=LabelBlocUSB[j+1];
-          renseigne_comp_trains(j);
-          // onglet compteurs
-          compteurT[j]:=compteurt[j+1];
-          with compteurT[j] do
-          begin
-            gb.name:='GroupBoxT'+IntToSTR(j);
-            lbl.Name:='LabelT'+IntToSTR(j);
-            Img.Name:='ImageCompteurT'+IntToSTR(j);
-            Bouton.Name:='BoutonT'+IntToSTR(j);
-            tb.Name:='TrackBarT'+IntToSTR(j);
-          end;
+          gb.name:='GroupBoxT'+IntToSTR(j);
+          lbl.Name:='LabelT'+IntToSTR(j);
+          Img.Name:='ImageCompteurT'+IntToSTR(j);
+          Bouton.Name:='BoutonT'+IntToSTR(j);
+          tb.Name:='TrackBarT'+IntToSTR(j);
         end;
       end;
+      image_train[ntrains]:=nil;               // marquer nil sur les pointeurs du train supprimé
+      compteurT[ntrains].Img:=nil;
+      compteurT[ntrains].gb:=nil;              // obligatoire sinon exception dans la procédure init_compteur
+      compteurT[ntrains].FcBitmap:=nil;        // obligatoire sinon exception dans la procédure init_compteur
+      compteurT[ntrains].bouton:=nil;          // obligatoire sinon exception dans la procédure init_compteur
+      compteurT[ntrains].lbl:=nil;             // obligatoire sinon exception dans la procédure init_compteur
+      compteurT[ntrains].tb:=nil;              // obligatoire sinon exception dans la procédure init_compteur
       dec(ntrains);
     end
     else
@@ -15011,14 +15045,13 @@ begin
   until i>ntrains;
 
   Affiche_TrainsT;
-  //Formprinc.ScrollBoxTrains.Repaint;
+  Affiche_compteursT;
 
   config_modifie:=true;
 
   with FormConfig do
   begin
     ListBoxTrains.Clear;
-
     // Efface l'icone de train
     ImageTrain.Canvas.Rectangle(0,0,ImageTrain.Width,ImageTrain.Height);
   end;
@@ -15030,12 +15063,14 @@ begin
     FormConfig.ListBoxtrains.items.Add(s);
   end;
 
-  formprinc.ComboTrains.Clear;
+  // màj de la combo box trains config/boutons usb et formprinc
   with formconfig do
   begin
     comboBoxUSBTr.clear;
     comboBoxUSBTr.items.add('Pas d''affectation');
   end;
+
+  formprinc.ComboTrains.Clear;
   for i:=1 to ntrains do
   begin
     FormPrinc.ComboTrains.items.Add(Trains[i].nom_train);
